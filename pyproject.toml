@@ -1,0 +1,26 @@
+[project]
+name = "hyplate-schemas"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "Ruth Ikwu", email = "ruth.ikwu@outlook.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "curl-cffi>=0.16.3",
+    "fake-useragent>=2.2.0",
+    "polyfactory>=3.3.0",
+    "pydantic>=2.14.0",
+    "pydantic-settings>=2.15.0",
+    "pytest>=9.1.1",
+    "python-dateutil>=2.9.0.post0",
+    "ruff>=0.16.10",
+]
+
+[project.scripts]
+hyplate-schemas = "hyplate_schemas:main"
+
+[build-system]
+requires = ["uv_build>=0.12.3,<0.13.0"]
+build-backend = "uv_build"
