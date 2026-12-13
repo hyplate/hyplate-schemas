@@ -17,6 +17,7 @@ from hyplate_schemas.core import (
     SupportedLanguage,
     VideoExtension,
 )
+from hyplate_schemas.core.types import TAGS
 
 EXTENSIONS = [AudioExtension, VideoExtension, ImageExtension, DocumentExtension]
 ENUMS = [
@@ -58,10 +59,16 @@ class TestItemType:
             (ItemType.SUMMARY, "sum"),
             (ItemType.ENTITY, "ent"),
             (ItemType.JOB, "job"),
+            (ItemType.CATEGORY, "cat"),
         ],
     )
-    def test_tag(self, item_type: ItemType, tag: str):
+    def test_value_is_the_tag(self, item_type: ItemType, tag: str):
+        assert item_type.value == tag
         assert item_type.tag() == tag
+
+    def test_long_names_are_not_values(self):
+        with pytest.raises(ValueError, match="not a valid ItemType"):
+            ItemType("article")
 
     def test_tags_are_unique(self):
         assert len({item_type.tag() for item_type in ItemType}) == len(ItemType)
@@ -71,15 +78,43 @@ class TestFileType:
     @pytest.mark.parametrize(
         ("file_type", "tag"),
         [
-            (FileType.AUDIO, "audi"),
-            (FileType.VIDEO, "vide"),
+            (FileType.AUDIO, "aud"),
+            (FileType.VIDEO, "vid"),
             (FileType.IMAGE, "img"),
-            (FileType.DOCUMENT, "docu"),
-            (FileType.TEXT, "text"),
+            (FileType.DOCUMENT, "doc"),
+            (FileType.TEXT, "txt"),
         ],
     )
-    def test_tag(self, file_type: FileType, tag: str):
+    def test_value_is_the_tag(self, file_type: FileType, tag: str):
+        assert file_type.value == tag
         assert file_type.tag() == tag
+
+    def test_long_names_are_not_values(self):
+        with pytest.raises(ValueError, match="not a valid FileType"):
+            FileType("audio")
+
+
+class TestTags:
+    def test_tags_are_unique(self):
+        assert len(set(TAGS.values())) == len(TAGS)
+
+    def test_item_and_file_types_use_the_table(self):
+        assert {member.value for member in [*ItemType, *FileType]} <= set(TAGS.values())
+
+    @pytest.mark.parametrize(
+        ("member", "tag"),
+        [
+            (SupportedLanguage.ENGLISH, "en"),
+            (NewsCategory.POLITICS, "pol"),
+            (EntityType.ORGANIZATION, "org"),
+        ],
+    )
+    def test_other_enums_fall_back_to_three_letters(self, member: BaseEnum, tag: str):
+        assert member.tag() == tag
+
+    def test_an_explicit_tag_wins(self):
+        assert ItemType.ARTICLE.tag("news") == "news"
+        assert NewsCategory.POLITICS.tag("x") == "x"
 
 
 class TestExtensions:

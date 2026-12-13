@@ -43,12 +43,8 @@ class CDNConfig(BaseEnv):
         return urljoin(self.endpoint, f"{self.package}/files".lower())
 
     def get_store(self, file_type: FileType | str) -> str:
-        """Return the store URL for ``file_type``.
-
-        Raises ``ValueError`` if ``file_type`` is not a valid ``FileType``.
-        """
-        if self.files_store:
-            return f"{self.files_store}/{f'{FileType(file_type).value}'.lower()}"
+        """Return the store URL for ``file_type``."""
+        return f"{self.files_store}/{f'{FileType(file_type).value}'.lower()}"
 
 
 class BaseDatabaseConfig(BaseEnv):

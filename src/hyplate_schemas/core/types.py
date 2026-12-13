@@ -1,6 +1,22 @@
 import re
 from enum import Enum
-from typing import Self
+
+TAGS: dict = {
+    "article": "art",
+    "podcast": "pod",
+    "file": "fil",
+    "source": "sou",
+    "transcript": "tra",
+    "summary": "sum",
+    "entity": "ent",
+    "job": "job",
+    "audio": "aud",
+    "video": "vid",
+    "image": "img",
+    "document": "doc",
+    "text": "txt",
+    "category": "cat",
+}
 
 
 class BaseEnum(Enum):
@@ -11,38 +27,37 @@ class BaseEnum(Enum):
         """Return every member's value, ignoring ``kwargs``."""
         return [member.value for member in cls]
 
-    def tag(self) -> str:
-        """Return the first three characters of the value, in lowercase."""
-        return self.value[0:3].lower()
+    def tag(self, tag: str | None = None) -> str:
+        """Return the short tag used in ids.
+
+        ``tag`` wins when given. Otherwise the value's entry in ``TAGS``, falling
+        back to the first three characters of the value, in lowercase.
+        """
+        return tag or TAGS.get(self.value, self.value[0:3].lower())
 
 
 class ItemType(BaseEnum):
     """Kinds of item the package models."""
 
-    ARTICLE = "article"
-    PODCAST = "podcast"
-    FILE = "file"
-    SOURCE = "source"
-    TRANSCRIPT = "transcript"
-    SUMMARY = "summary"
-    ENTITY = "entity"
-    JOB = "job"
+    ARTICLE = TAGS.get("article")
+    PODCAST = TAGS.get("podcast")
+    FILE = TAGS.get("file")
+    SOURCE = TAGS.get("source")
+    TRANSCRIPT = TAGS.get("transcript")
+    SUMMARY = TAGS.get("summary")
+    ENTITY = TAGS.get("entity")
+    JOB = TAGS.get("job")
+    CATEGORY = TAGS.get("category")
 
 
 class FileType(BaseEnum):
     """Kinds of file an item can hold."""
 
-    AUDIO = "audio"
-    VIDEO = "video"
-    IMAGE = "image"
-    DOCUMENT = "document"
-    TEXT = "text"
-
-    def tag(self) -> str:
-        """Return ``img`` for images, otherwise the first four characters."""
-        if self.value == "image":
-            return "img"
-        return self.value[0:4].lower()
+    AUDIO = TAGS.get("audio")
+    VIDEO = TAGS.get("video")
+    IMAGE = TAGS.get("image")
+    DOCUMENT = TAGS.get("document")
+    TEXT = TAGS.get("text")
 
 
 class AudioExtension(BaseEnum):
@@ -166,7 +181,7 @@ class MimeType(BaseEnum):
     HTML = "html"
 
     @classmethod
-    def from_mime_type(cls, mime_type: str) -> Self:
+    def from_mime_type(cls, mime_type: str) -> "MimeType":
         """Return the first member with a keyword in ``mime_type``.
 
         Members are checked in definition order, ignoring case, except ``XML``,
@@ -225,7 +240,7 @@ class NewsCategory(BaseEnum):
     CULTURE = "culture"
 
     @classmethod
-    def mapper(cls) -> dict[str, list[str]]:
+    def mapper(cls) -> dict["NewsCategory", list[str]]:
         """Return the keywords that identify each category."""
         return {
             cls.POLITICS: [
@@ -370,13 +385,8 @@ class NewsCategory(BaseEnum):
         }
 
     @classmethod
-    def map_category(cls, v: str) -> list[Self]:
-        """Return every category with a keyword found in ``v``, in mapper order.
-
-        Keywords match at the start of a word, ignoring case, so stems such as
-        ``politic`` still match ``political`` but ``war`` does not match
-        ``software``.
-        """
+    def map_category(cls, v: str) -> list["NewsCategory"]:
+        """Return every category with a keyword found in ``v``, in mapper order."""
         return [
             category
             for category, keywords in cls.mapper().items()

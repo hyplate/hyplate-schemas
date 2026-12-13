@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import re
 import socket
-from collections.abc import Generator, Iterable
+from collections.abc import Generator, Iterable, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from functools import cached_property
@@ -54,7 +54,7 @@ _URL_PREFIX = re.compile(r"^https?://((?:[^/?#@]*@)?)(?:www\.)?", re.IGNORECASE)
 class BaseConfig:
     """Fixed defaults shared by every class through ``_Base.__config__``."""
 
-    default_browsers: Iterable[str] = (
+    default_browsers: Sequence[str] = (
         "Chrome",
         "Firefox",
     )
@@ -64,10 +64,7 @@ class BaseConfig:
 
 
 class BaseEnv(BaseSettings):
-    """Settings read from the environment and a local ``.env`` file.
-
-    Names are case-insensitive and unknown keys are ignored.
-    """
+    """Settings read from the environment and a local ``.env`` file."""
 
     model_config = _ENV_CONFIG_DICT
 
@@ -77,7 +74,6 @@ class BaseEnv(BaseSettings):
     hf_inference_endpoint: str = "https://api-inference.huggingface.co"
     hf_hub_disable_telemetry: int = 1
 
-    github_user: str = "eneyi"
     github_organization: str = "hyplate"
 
 
@@ -129,27 +125,16 @@ class _Base:
 
     @classmethod
     def now(cls, **kwargs: Any) -> datetime:
-        """Return the current time in UTC.
-
-        ``kwargs`` go to ``datetime.now``, which takes nothing beyond the ``tz`` set
-        here, so passing any raises ``TypeError``.
-        """
+        """Return the current time in UTC."""
         return datetime.now(tz=UTC, **kwargs)
 
     @classmethod
     def parse_date(cls, date_str: str, **kwargs: Any) -> float | None:
-        """Parse a date found anywhere in a string into a UTC Unix timestamp.
-
-        A date with no timezone is read as local time. ``kwargs`` go to
-        ``dateutil.parser.parse``, which raises ``ParserError`` if there is no date.
-        """
+        """Parse a date found anywhere in a string into a UTC Unix timestamp."""
         return parse(date_str, fuzzy=True, **kwargs).astimezone(UTC).timestamp()
 
     def make_id(self, data: Any, **kwargs: Any) -> str:
-        """Return a hex digest of ``str(data)``, stable across runs.
-
-        ``kwargs`` go to ``hashlib.blake2b``.
-        """
+        """Return a hex digest of ``str(data)``, stable across runs."""
         return blake2b(
             str(data).encode(), digest_size=self.__config__.hex_digit_size, **kwargs
         ).hexdigest()
@@ -157,7 +142,7 @@ class _Base:
     def get_port(self) -> int:
         """Return a free TCP port chosen by the operating system."""
 
-        def _get_port() -> str:
+        def _get_port() -> int:
             """Bind to a free port and return its number, retrying on ``OSError``."""
             try:
                 with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as soc_stream:
@@ -169,10 +154,7 @@ class _Base:
         return _get_port()
 
     def get_ua(self, **kwargs: Any) -> str:
-        """Return a random user agent for one of the default browsers.
-
-        ``kwargs`` go to ``fake_useragent.UserAgent``.
-        """
+        """Return a random user agent for one of the default browsers."""
         ua = UserAgent(
             browsers=choice(self.__config__.default_browsers),
             # platforms=self.__config__.ua_platforms,
@@ -186,11 +168,7 @@ class _Base:
         return choice(self.__config__.default_browsers).lower()
 
     def impersonate_request(self, url: str, func: str = "get") -> Response | None:
-        """Send a request that impersonates a browser.
-
-        ``func`` names the curl_cffi function to call, such as ``get`` or ``head``.
-        Any failure is swallowed and returns ``None``.
-        """
+        """Send a request that impersonates a browser."""
         try:
             return getattr(requests, func)(
                 str(url),
@@ -202,51 +180,32 @@ class _Base:
 
     @classmethod
     def __log_critical__(cls, msg: str, **kwargs) -> None:
-        """Log ``msg`` at critical level, tagged with the calling class.
-
-        ``kwargs`` are passed to the logger.
-        """
+        """Log ``msg`` at critical level, tagged with the calling class."""
         cls.__logger__.critical(f"💥 Critical: {msg} in {cls.__name__}", **kwargs)
 
     @classmethod
     def __log_error__(cls, msg: str, **kwargs) -> None:
-        """Log ``msg`` at error level, tagged with the calling class.
-
-        ``kwargs`` are passed to the logger.
-        """
+        """Log ``msg`` at error level, tagged with the calling class."""
         cls.__logger__.error(f"❌ Error: {msg} in {cls.__name__}", **kwargs)
 
     @classmethod
     def __log_warning__(cls, msg: str, **kwargs) -> None:
-        """Log ``msg`` at warning level, tagged with the calling class.
-
-        ``kwargs`` are passed to the logger.
-        """
+        """Log ``msg`` at warning level, tagged with the calling class."""
         cls.__logger__.warning(f"⚠️ Warning: {msg} in {cls.__name__}", **kwargs)
 
     @classmethod
     def __log_debug__(cls, msg: str, **kwargs) -> None:
-        """Log ``msg`` at debug level, tagged with the calling class.
-
-        ``kwargs`` are passed to the logger.
-        """
+        """Log ``msg`` at debug level, tagged with the calling class."""
         cls.__logger__.debug(f"🐞 Debug: {msg} in {cls.__name__}", **kwargs)
 
     @classmethod
     def __log_info__(cls, msg: str, **kwargs) -> None:
-        """Log ``msg`` at info level, tagged with the calling class.
-
-        ``kwargs`` are passed to the logger.
-        """
+        """Log ``msg`` at info level, tagged with the calling class."""
         cls.__logger__.info(f"ℹ️ Info: {msg} in {cls.__name__}", **kwargs)
 
 
 class BaseUrl(AnyHttpUrl, _Base):
-    """HTTP or HTTPS URL normalised to ``https`` with no leading ``www.``.
-
-    String form, equality and hashing all use the normalised URL. Liveness and
-    MIME type come from one ``HEAD`` request, sent on first use and then cached.
-    """
+    """HTTP or HTTPS URL normalised to ``https`` with no leading ``www.``."""
 
     def __str__(self) -> str:
         """Return the normalised URL."""
@@ -267,7 +226,7 @@ class BaseUrl(AnyHttpUrl, _Base):
     @cached_property
     def response(self) -> Response | None:
         """Return the cached ``HEAD`` response, or ``None`` if the request failed."""
-        return self.impersonate_request(self.__str__(), func="head")
+        return self.impersonate_request(str(self), func="head")
 
     @cached_property
     def status_code(self) -> int | None:
@@ -275,15 +234,15 @@ class BaseUrl(AnyHttpUrl, _Base):
         if self.response:
             return self.response.status_code
 
-    @override
     @property
+    @override
     def host(self) -> str:
         """Return the host with any leading ``www.`` removed."""
-        return super().host.removeprefix("www.")
+        return (super().host or "").removeprefix("www.")
 
     def raw(self) -> str:
         """Return the normalised URL as a string."""
-        return self.__str__()
+        return str(self)
 
     @cached_property
     def is_live(self) -> bool:
@@ -299,9 +258,9 @@ class BaseUrl(AnyHttpUrl, _Base):
         Returns ``None`` if the URL is not live or the header is missing.
         """
         try:
-            if self.is_live:  # noqa: SIM102
-                if _h := self.response.headers:  # noqa: SIM102
-                    if _c := _h.get("content-type", None):
+            if self.is_live and self.response:  # noqa: SIM102
+                if _h := getattr(self.response, "headers", None):  # noqa: SIM102
+                    if _c := _h.get("Content-Type", None):
                         return MimeType.from_mime_type(str(_c))
         except Exception:  # noqa: BLE001
             return None
@@ -310,12 +269,12 @@ class BaseUrl(AnyHttpUrl, _Base):
 class Factory[T](ModelFactory, BaseFactory[T]):
     """Polyfactory factory that builds a model from its field examples."""
 
-    __model__: T
+    __model__: type[T]
     __use_examples__ = True
     __is_base_factory__ = True
 
     @classmethod
-    def create(cls, **kwargs) -> T:
+    def create(cls, **kwargs) -> type[BaseFactory[T]]:
         """Return a new factory class for ``__model__``, ignoring ``kwargs``."""
         return cls.create_factory(model=cls.__model__)
 
@@ -333,11 +292,7 @@ class BaseModel(_Base):
         items: Iterable[Any],
         max_batch_size: int | None = None,
     ) -> Generator[list[Any]]:
-        """Lazily yield lists of up to ``max_batch_size`` items, in order.
-
-        ``None`` or ``0`` uses the configured default. A negative size raises
-        ``ValueError`` once iteration starts.
-        """
+        """Lazily yield lists of up to ``max_batch_size`` items, in order."""
         batch_size = max_batch_size or self.__config__.max_batch_size
         if batch_size < 1:
             raise ValueError("batch_size must be at least 1")
@@ -359,10 +314,7 @@ def _round_floats(value: Any) -> Any:
 
 
 class BaseSchema(PydanticBaseModel, BaseModel):
-    """Base class for all schemas.
-
-    JSON output rounds floats to four decimals; Python dumps keep full precision.
-    """
+    """Base class for all schemas."""
 
     model_config = _CONFIG_DICT
 
@@ -372,7 +324,7 @@ class BaseSchema(PydanticBaseModel, BaseModel):
         return _round_floats(handler(self))
 
     @classmethod
-    def get_factory(cls) -> Factory:
+    def get_factory(cls) -> type[BaseFactory[Self]]:
         """Return a factory class that builds this schema."""
         return type(f"Mock{cls.__name__}", (Factory,), {"__model__": cls}).create()
 

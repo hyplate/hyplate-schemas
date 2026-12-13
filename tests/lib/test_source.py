@@ -92,8 +92,12 @@ class TestSource:
         assert source.src_locale.lang == "ja"
 
     def test_podcast_source(self, source_data: dict[str, Any]):
-        source = BaseSource(**source_data, src_type="podcast")
-        assert source.src_type == ItemType.PODCAST.value
+        source = BaseSource(**source_data, src_type="pod")
+        assert source.src_type == ItemType.PODCAST.value == "pod"
+
+    def test_rejects_a_long_type_name(self, source_data: dict[str, Any]):
+        with pytest.raises(ValidationError):
+            BaseSource(**source_data, src_type="podcast")
 
     def test_sources_do_not_share_a_locale(self, source_data: dict[str, Any]):
         first, second = BaseSource(**source_data), BaseSource(**source_data)

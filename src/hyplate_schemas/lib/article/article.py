@@ -112,7 +112,7 @@ class ArticleSchema(ItemSchema):
         nlp = self.nlp.to_dict()
         metrics = self.metrics.to_dict()
 
-        mid = meta.get("meta_id")
+        mid = self.meta_id
         timestamp = meta.get("meta_published")
         url = meta.get("meta_url")
         lang = meta.get("meta_language", "en")

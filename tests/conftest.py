@@ -2,6 +2,7 @@ from types import SimpleNamespace
 from unittest.mock import MagicMock
 
 import pytest
+from curl_cffi.requests import Headers
 
 from hyplate_schemas.core import base as core_base
 
@@ -28,7 +29,8 @@ def respond(mock_requests: MagicMock):
         content_type: str | None = "text/html; charset=utf-8",
         content: bytes = b"",
     ) -> SimpleNamespace:
-        headers = {"content-type": content_type} if content_type else {}
+        # Real curl_cffi headers, so lookups ignore case as they do in production.
+        headers = Headers({"content-type": content_type} if content_type else {})
         response = SimpleNamespace(
             status_code=status_code, headers=headers, content=content
         )

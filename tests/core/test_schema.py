@@ -41,11 +41,14 @@ def test_requires_its_fields(podcast_schema: type[ItemSchema]):
     assert missing == {"meta_canonical", "meta_title", "meta_published"}
 
 
-def test_item_type_and_collection(episode: ItemSchema):
+def test_item_type(episode: ItemSchema):
     assert episode.item_type == ItemType.PODCAST
-    assert episode.collection == "podcast"
-    assert episode.to_dict()["item_type"] == "podcast"
-    assert episode.to_dict()["collection"] == "podcast"
+    assert episode.to_dict()["item_type"] == "pod"
+
+
+def test_has_no_collection(episode: ItemSchema):
+    assert not hasattr(episode, "collection")
+    assert "collection" not in episode.to_dict()
 
 
 def test_meta_id_format(episode: ItemSchema):
@@ -72,24 +75,34 @@ def test_meta_id_comes_from_the_canonical_url(
 
 
 def test_to_dict(episode: ItemSchema):
-    assert episode.to_dict() == {
+    data = episode.to_dict()
+    assert data == {
         "meta_url": "https://example.com/ep/1",
         "meta_canonical": "https://example.com/ep/1",
-        "meta_language": "en",
         "meta_title": "Episode 1",
         "meta_published": 1714732800.0,
-        "item_type": "podcast",
-        "collection": "podcast",
+        "meta_language": "en",
+        "item_type": "pod",
         "meta_id": episode.meta_id,
     }
+    assert list(data) == [
+        "meta_url",
+        "meta_canonical",
+        "meta_title",
+        "meta_published",
+        "meta_language",
+        "item_type",
+        "meta_id",
+    ]
 
 
 def test_round_trip(podcast_schema: type[ItemSchema], episode: ItemSchema):
     assert podcast_schema(**episode.to_dict()).to_dict() == episode.to_dict()
 
 
-def test_subclass_is_registered_by_item_type(podcast_schema: type[ItemSchema]):
-    assert ItemSchema.__schema_registry__[ItemType.PODCAST] is podcast_schema
+def test_subclass_is_registered_by_class_name(podcast_schema: type[ItemSchema]):
+    assert ItemSchema.__schema_registry__["Podcast"] is podcast_schema
+    assert ItemType.PODCAST not in ItemSchema.__schema_registry__
 
 
 @pytest.mark.usefixtures("isolated_registry")

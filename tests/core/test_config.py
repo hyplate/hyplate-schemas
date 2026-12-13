@@ -65,10 +65,14 @@ class TestCDNConfig:
         with pytest.raises(ValidationError):
             CDNConfig(cdn="gcp")
 
-    @pytest.mark.parametrize("file_type", [FileType.AUDIO, "audio"])
+    @pytest.mark.parametrize("file_type", [FileType.AUDIO, "aud"])
     def test_get_store(self, file_type: FileType | str):
         config = CDNConfig()
-        assert config.get_store(file_type) == f"{config.files_store}/audio"
+        assert config.get_store(file_type) == f"{config.files_store}/aud"
+
+    def test_get_store_rejects_the_long_name(self):
+        with pytest.raises(ValueError, match="not a valid FileType"):
+            CDNConfig().get_store("audio")
 
     def test_get_store_rejects_an_unknown_file_type(self):
         with pytest.raises(ValueError, match="not a valid FileType"):

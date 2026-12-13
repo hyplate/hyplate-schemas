@@ -27,7 +27,7 @@ A few helpers do reach outside the process, and you should know about them: `Bas
 | Module | Contents | State |
 | --- | --- | --- |
 | `hyplate_schemas.core` | Base classes, `ItemSchema`, `BaseUrl`, enums, settings, helpers | Working, tested |
-| `hyplate_schemas.lib.article` | `ArticleSchema` and its meta, content, NLP and metrics sections | Working, tested; `to_dynamo()` has a known bug |
+| `hyplate_schemas.lib.article` | `ArticleSchema` and its meta, content, NLP and metrics sections | Working, tested |
 | `hyplate_schemas.lib.file` | `AudioFile`, `VideoFile`, `ImageFile`, `DocumentFile` | Working, tested |
 | `hyplate_schemas.lib.source` | `BaseSource`, `Locale` | Working, tested; `Locale.map_locale` is a placeholder |
 | `hyplate_schemas.lib.entity` | `BaseEntitySchema`, `PersonEntity`, `OrganizationEntity` | Working, tested |
@@ -113,8 +113,7 @@ In return the subclass gets these fields:
 | `meta_published` | yes | UTC Unix timestamp |
 | `meta_language` | no | Defaults to `en` |
 | `meta_id` | computed | Item type's three-letter tag, `_`, then a hash of the canonical URL |
-| `item_type` | computed | The subclass's `__item_type__` |
-| `collection` | computed | Storage collection name, the item type's value |
+| `item_type` | computed | The subclass's `__item_type__`, serialised as its short value (`pod`) |
 
 ```python
 from typing import ClassVar
@@ -133,16 +132,16 @@ episode = Podcast(
 )
 
 episode.meta_id  # 'pod_58439e65f259b562'
-episode.collection  # 'podcast'
+episode.item_type  # 'pod'
 str(episode.meta_url)  # 'https://example.com/ep/1'
 ```
 
 The same canonical URL always gives the same `meta_id`, on any machine.
 
-Item subclasses register themselves by type, so a service can look up the right schema for an `ItemType`:
+Item subclasses register themselves by class name, so a service can look up a schema by name:
 
 ```python
-ItemSchema.__schema_registry__[ItemType.PODCAST]  # Podcast
+ItemSchema.__schema_registry__["Podcast"]  # Podcast
 ```
 
 ### URLs
@@ -196,7 +195,7 @@ clip.to_dict()
 #  'file_title': None,
 #  'file_ext': 'mp3',
 #  'file_path': None,
-#  'file_type': 'audio',
+#  'file_type': 'aud',
 #  'file_id': 'file_d30a692331633370'}
 ```
 
@@ -263,11 +262,11 @@ The output of `to_dict()` is always the nested form, and it can be passed straig
 | Member | Behaviour |
 | --- | --- |
 | `is_valid()` | `True` when the content has more than 20 words, or the article has at least one audio or video file. |
-| `to_dynamo()` | A DynamoDB-ready dictionary: files and outer HTML moved to top-level keys, `meta_published` as a `YYYYMMDD` integer, a `content_key` of `locale::source::language::meta_id`, and floats as `Decimal`. See [Known issues](#known-issues). |
+| `to_dynamo()` | A DynamoDB-ready dictionary: files and outer HTML moved to top-level keys, `meta_published` as a `YYYYMMDD` integer, a `content_key` of `locale::source::language::meta_id`, and floats as `Decimal`. |
 
 ### Sources
 
-`BaseSource` describes a publisher or media source: `src_name`, `src_sitename`, `src_website` and `src_type` (an `ItemType`, default `article`), plus an optional list of Wikipedia links in `src_wikis`. Its `src_locale` is a `Locale`: country, language and optional city, state, postal code and street.
+`BaseSource` describes a publisher or media source: `src_name`, `src_sitename`, `src_website` and `src_type` (an `ItemType`, default `art`), plus an optional list of Wikipedia links in `src_wikis`. Its `src_locale` is a `Locale`: country, language and optional city, state, postal code and street.
 
 ```python
 from hyplate_schemas.lib.source import BaseSource
@@ -304,8 +303,8 @@ from hyplate_schemas.lib.entity.org import OrganizationEntity
 
 | Enum | Members |
 | --- | --- |
-| `ItemType` | article, podcast, file, source, transcript, summary, entity, job |
-| `FileType` | audio, video, image, document, text |
+| `ItemType` | `art`, `pod`, `fil`, `sou`, `tra`, `sum`, `ent`, `job`, `cat` (article, podcast, file, source, transcript, summary, entity, job, category) |
+| `FileType` | `aud`, `vid`, `img`, `doc`, `txt` (audio, video, image, document, text) |
 | `EntityType` | spaCy-style labels: `PERSON`, `ORG`, `GPE`, `LOC`, `EVENT`, `LAW`, `NORP`, and others |
 | `JobType` | extraction, nlp, metrics, summarization, ner, embedding, transcription |
 | `NewsCategory` | 28 categories, from politics and economy to factcheck and ai |
@@ -316,7 +315,9 @@ from hyplate_schemas.lib.entity.org import OrganizationEntity
 | `CDNType` | aws, dosp |
 | `AudioExtension`, `VideoExtension`, `ImageExtension`, `DocumentExtension` | See [Files](#files) |
 
-All of them extend `BaseEnum`, which adds `choices()` (every value) and `tag()` (the first three letters, used in IDs).
+`ItemType` and `FileType` values are their short tags from the `TAGS` table in `hyplate_schemas.core.types`, so stored data and validated input use `pod`, `aud` and so on. The long names (`"podcast"`, `"audio"`) are rejected.
+
+All of the enums extend `BaseEnum`, which adds `choices()` (every value) and `tag()`. `tag()` returns the short tag used in IDs: an explicit argument if given, otherwise the value's entry in `TAGS`, otherwise the value's first three letters.
 
 `NewsCategory.map_category` maps a publisher's free-text section name onto Hyplate categories. Keywords match at the start of a word, ignoring case, and results come back in a fixed order:
 
@@ -337,7 +338,6 @@ NewsCategory.map_category("Business & Tech")
 | | `hf_home` | `~/.cache/huggingface` |
 | | `hf_inference_endpoint` | `https://api-inference.huggingface.co` |
 | | `hf_hub_disable_telemetry` | `1` |
-| | `github_user` | `eneyi` |
 | | `github_organization` | `hyplate` |
 | `CDNConfig` | `cdn` | `dosp` (DigitalOcean Spaces); `aws` for S3 |
 | | `dosp_region` | `lon1` |
@@ -356,7 +356,7 @@ config = CDNConfig()
 
 config.endpoint  # 'https://hyplate.lon1.digitaloceanspaces.com'
 config.files_store  # 'https://hyplate.lon1.digitaloceanspaces.com/hyplate/files'
-config.get_store("audio")  # 'https://hyplate.lon1.digitaloceanspaces.com/hyplate/files/audio'
+config.get_store("aud")  # 'https://hyplate.lon1.digitaloceanspaces.com/hyplate/files/aud'
 ```
 
 ### Helpers
@@ -376,7 +376,6 @@ Every schema also inherits a few small helpers:
 
 ## Known issues
 
-- **`ArticleSchema.to_dynamo()` writes `meta_id: None`**, and its `content_key` ends in `None`. It reads `meta_id` from the `meta` section, which doesn't have one; the ID lives on the article. A strict `xfail` test in `tests/lib/test_article.py` tracks this.
 - **The console script is broken.** `pyproject.toml` declares `hyplate-schemas = "hyplate_schemas:main"`, but there is no `main()`. Running the installed command fails.
 - **`pytest` and `ruff` are runtime dependencies.** They are listed under `dependencies`, not a dev group, so every service that installs this package gets them too.
 - **Field names are case-sensitive on input.** `Note(NOTE_TEXT="hi")` fails.
@@ -419,7 +418,7 @@ uv run ruff check
 uv run pytest tests
 ```
 
-The suite replaces the HTTP client with a mock, so it needs no network access and never reads your `.env`. At the time of the move it gives 431 passed and 1 expected failure (the `to_dynamo` bug above).
+The suite replaces the HTTP client with a mock, so it needs no network access and never reads your `.env`.
 
 Format with [Ruff](https://docs.astral.sh/ruff/):
 

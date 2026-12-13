@@ -230,7 +230,8 @@ class TestBuilding:
 
 class TestArticle:
     def test_is_registered_as_the_article_schema(self):
-        assert ItemSchema.__schema_registry__[ItemType.ARTICLE] is ArticleSchema
+        assert ItemSchema.__schema_registry__["ArticleSchema"] is ArticleSchema
+        assert ArticleSchema.__item_type__ is ItemType.ARTICLE
 
     def test_meta_id(self, article: ArticleSchema, flat_article: dict[str, Any]):
         assert re.fullmatch(r"art_[0-9a-f]{16}", article.meta_id)
@@ -242,15 +243,14 @@ class TestArticle:
         assert list(article.to_dict()) == [
             "meta_url",
             "meta_canonical",
-            "meta_language",
             "meta_title",
             "meta_published",
+            "meta_language",
             "meta",
             "content",
             "nlp",
             "metrics",
             "item_type",
-            "collection",
             "meta_id",
         ]
 
@@ -377,9 +377,6 @@ class TestToDynamo:
         item = ArticleSchema(**flat_article, meta=meta).to_dynamo()
         assert item["content_key"].startswith(prefix)
 
-    @pytest.mark.xfail(
-        strict=True, reason="reads meta_id from the meta section, which has none"
-    )
     def test_uses_the_article_id(self, article: ArticleSchema):
         item = article.to_dynamo()
         assert item["meta_id"] == article.meta_id
@@ -395,7 +392,7 @@ class TestToDynamo:
         assert item["content"]["cont_content"] == article.content.cont_content
         assert item["outer_html"] == "<html><p>Hello</p></html>"
         assert item["audios"][0]["file_url"] == "https://example.com/a.mp3"
-        assert item["videos"][0]["file_type"] == "video"
+        assert item["videos"][0]["file_type"] == "vid"
         assert item["images"] is None
         assert item["documents"] is None
 
@@ -521,7 +518,7 @@ class TestContent:
             ],
         )
         assert isinstance(content.cont_images[0], ImageFile)
-        assert content.to_dict()["cont_images"][0]["file_type"] == "image"
+        assert content.to_dict()["cont_images"][0]["file_type"] == "img"
         assert content.to_dict()["cont_documents"][0]["file_ext"] == "pdf"
 
     def test_rejects_a_file_of_the_wrong_type(self, content_data: dict[str, Any]):
