@@ -1,9 +1,13 @@
+import re
+from enum import StrEnum
+
 import pytest
 
 from hyplate_schemas.core import (
     AudioExtension,
     BaseEnum,
     CDNType,
+    ContentFormat,
     DocumentExtension,
     EntityType,
     FileType,
@@ -12,6 +16,10 @@ from hyplate_schemas.core import (
     JobType,
     MimeType,
     NewsCategory,
+    OutletStanding,
+    OutletType,
+    RegulationStatus,
+    SegmentType,
     SourceCategory,
     SupportedCountry,
     SupportedLanguage,
@@ -49,26 +57,27 @@ class TestBaseEnum:
 
 class TestItemType:
     @pytest.mark.parametrize(
-        ("item_type", "tag"),
+        ("item_type", "value", "tag"),
         [
-            (ItemType.ARTICLE, "art"),
-            (ItemType.PODCAST, "pod"),
-            (ItemType.FILE, "fil"),
-            (ItemType.SOURCE, "sou"),
-            (ItemType.TRANSCRIPT, "tra"),
-            (ItemType.SUMMARY, "sum"),
-            (ItemType.ENTITY, "ent"),
-            (ItemType.JOB, "job"),
-            (ItemType.CATEGORY, "cat"),
+            (ItemType.ARTICLE, "article", "art"),
+            (ItemType.PODCAST, "podcast", "pod"),
+            (ItemType.FILE, "file", "fil"),
+            (ItemType.SOURCE, "source", "sou"),
+            (ItemType.TRANSCRIPT, "transcript", "tra"),
+            (ItemType.SUMMARY, "summary", "sum"),
+            (ItemType.ENTITY, "entity", "ent"),
+            (ItemType.JOB, "job", "job"),
+            (ItemType.CATEGORY, "category", "cat"),
         ],
     )
-    def test_value_is_the_tag(self, item_type: ItemType, tag: str):
-        assert item_type.value == tag
+    def test_value_and_tag(self, item_type: ItemType, value: str, tag: str):
+        assert item_type.value == value
+        assert item_type == value
         assert item_type.tag() == tag
 
-    def test_long_names_are_not_values(self):
+    def test_tags_are_not_values(self):
         with pytest.raises(ValueError, match="not a valid ItemType"):
-            ItemType("article")
+            ItemType("art")
 
     def test_tags_are_unique(self):
         assert len({item_type.tag() for item_type in ItemType}) == len(ItemType)
@@ -76,30 +85,30 @@ class TestItemType:
 
 class TestFileType:
     @pytest.mark.parametrize(
-        ("file_type", "tag"),
+        ("file_type", "value", "tag"),
         [
-            (FileType.AUDIO, "aud"),
-            (FileType.VIDEO, "vid"),
-            (FileType.IMAGE, "img"),
-            (FileType.DOCUMENT, "doc"),
-            (FileType.TEXT, "txt"),
+            (FileType.AUDIO, "audio", "aud"),
+            (FileType.VIDEO, "video", "vid"),
+            (FileType.IMAGE, "image", "img"),
+            (FileType.DOCUMENT, "document", "doc"),
+            (FileType.TEXT, "text", "txt"),
         ],
     )
-    def test_value_is_the_tag(self, file_type: FileType, tag: str):
-        assert file_type.value == tag
+    def test_value_and_tag(self, file_type: FileType, value: str, tag: str):
+        assert file_type.value == value
         assert file_type.tag() == tag
 
-    def test_long_names_are_not_values(self):
+    def test_tags_are_not_values(self):
         with pytest.raises(ValueError, match="not a valid FileType"):
-            FileType("audio")
+            FileType("aud")
 
 
 class TestTags:
     def test_tags_are_unique(self):
         assert len(set(TAGS.values())) == len(TAGS)
 
-    def test_item_and_file_types_use_the_table(self):
-        assert {member.value for member in [*ItemType, *FileType]} <= set(TAGS.values())
+    def test_every_item_and_file_type_has_a_tag(self):
+        assert {member.value for member in [*ItemType, *FileType]} <= set(TAGS)
 
     @pytest.mark.parametrize(
         ("member", "tag"),
@@ -115,6 +124,77 @@ class TestTags:
     def test_an_explicit_tag_wins(self):
         assert ItemType.ARTICLE.tag("news") == "news"
         assert NewsCategory.POLITICS.tag("x") == "x"
+
+
+OUTLET_ENUMS = [
+    OutletType,
+    OutletStanding,
+    ContentFormat,
+    SegmentType,
+    RegulationStatus,
+]
+
+
+class TestOutletEnums:
+    @pytest.mark.parametrize("enum", OUTLET_ENUMS, ids=lambda enum: enum.__name__)
+    def test_extend_base_enum(self, enum: type[BaseEnum]):
+        assert issubclass(enum, BaseEnum)
+        assert enum.choices() == [member.value for member in enum]
+
+    def test_tags(self):
+        assert OutletType.BROADCASTER.tag() == "bro"
+        assert ContentFormat.ARTICLE.tag() == "art"
+
+    @pytest.mark.parametrize("enum", OUTLET_ENUMS, ids=lambda enum: enum.__name__)
+    def test_values_are_lowercase_snake_case(self, enum: type[StrEnum]):
+        for member in enum:
+            assert re.fullmatch(r"[a-z]+(_[a-z]+)*", member.value), member
+
+    @pytest.mark.parametrize("enum", OUTLET_ENUMS, ids=lambda enum: enum.__name__)
+    def test_members_equal_their_values(self, enum: type[StrEnum]):
+        for member in enum:
+            assert member == member.value
+            assert enum(member.value) is member
+
+    @pytest.mark.parametrize("enum", OUTLET_ENUMS, ids=lambda enum: enum.__name__)
+    def test_rejects_an_unknown_value(self, enum: type[StrEnum]):
+        with pytest.raises(ValueError, match="is not a valid"):
+            enum("not_a_member")
+
+    @pytest.mark.parametrize(
+        ("enum", "values"),
+        [
+            (
+                OutletType,
+                [
+                    "broadcaster",
+                    "print",
+                    "digital_native",
+                    "wire_agency",
+                    "creator_led",
+                    "aggregator",
+                    "government",
+                    "political_party",
+                ],
+            ),
+            (OutletStanding, ["mainstream", "independent", "creator", "official"]),
+            (
+                ContentFormat,
+                ["article", "broadcast_tv", "cable_tv", "radio", "video", "podcast"],
+            ),
+            (
+                RegulationStatus,
+                ["statutory", "self_regulated", "unregulated", "unknown"],
+            ),
+        ],
+        ids=lambda value: getattr(value, "__name__", ""),
+    )
+    def test_members(self, enum: type[StrEnum], values: list[str]):
+        assert [member.value for member in enum] == values
+
+    def test_segment_type(self):
+        assert SegmentType("other") is SegmentType.OTHER
+        assert len(SegmentType) == 13
 
 
 class TestExtensions:

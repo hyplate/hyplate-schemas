@@ -1,11 +1,12 @@
 from .base import PACKAGE, BaseEnv, BaseModel, BaseSchema, BaseUrl, Factory
 from .config import BaseDatabaseConfig, CDNConfig
 from .models import BaseAbstractFactory
-from .schema import ItemSchema
+from .schema import ItemSchema, Social, Socials
 from .types import (
     AudioExtension,
     BaseEnum,
     CDNType,
+    ContentFormat,
     DocumentExtension,
     EntityType,
     FileType,
@@ -14,6 +15,10 @@ from .types import (
     JobType,
     MimeType,
     NewsCategory,
+    OutletStanding,
+    OutletType,
+    RegulationStatus,
+    SegmentType,
     SourceCategory,
     SupportedCountry,
     SupportedLanguage,
@@ -32,6 +37,7 @@ __all__ = [
     "BaseUrl",
     "CDNConfig",
     "CDNType",
+    "ContentFormat",
     "DocumentExtension",
     "EntityType",
     "Factory",
@@ -42,6 +48,12 @@ __all__ = [
     "JobType",
     "MimeType",
     "NewsCategory",
+    "OutletStanding",
+    "OutletType",
+    "RegulationStatus",
+    "SegmentType",
+    "Social",
+    "Socials",
     "SourceCategory",
     "SupportedCountry",
     "SupportedLanguage",

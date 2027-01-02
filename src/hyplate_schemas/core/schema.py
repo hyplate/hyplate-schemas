@@ -8,6 +8,76 @@ from .base import BaseSchema, BaseUrl
 from .types import ItemType
 
 
+class Social(BaseSchema):
+    """Represents social media information for an item."""
+
+    soc_platform: str = Field(
+        ...,
+        title="The social media platform",
+        description="The social media platform",
+        examples=["Twitter"],
+    )
+    soc_url: list[str] | None = Field(
+        default=None,
+        title="The social media URL",
+        description="The social media URL",
+        examples=[["https://twitter.com/example"]],
+    )
+
+
+class Socials(BaseSchema):
+    """Represents a collection of social media information for an item."""
+
+    rss: Social | None = Field(
+        default=None,
+        title="RSS feed information",
+        description="RSS feed information",
+        examples=[Social.mock_me()],
+    )
+    wiki: Social | None = Field(
+        default=None,
+        title="Wikipedia information",
+        description="Wikipedia information",
+        examples=[Social.mock_me()],
+    )
+    x: Social | None = Field(
+        default=None,
+        title="X (formerly Twitter) information",
+        description="X (formerly Twitter) information",
+        examples=[Social.mock_me()],
+    )
+    facebook: Social | None = Field(
+        default=None,
+        title="Facebook information",
+        description="Facebook information",
+        examples=[Social.mock_me()],
+    )
+    instagram: Social | None = Field(
+        default=None,
+        title="Instagram information",
+        description="Instagram information",
+        examples=[Social.mock_me()],
+    )
+    linkedin: Social | None = Field(
+        default=None,
+        title="LinkedIn information",
+        description="LinkedIn information",
+        examples=[Social.mock_me()],
+    )
+    youtube: Social | None = Field(
+        default=None,
+        title="YouTube information",
+        description="YouTube information",
+        examples=[Social.mock_me()],
+    )
+    threads: Social | None = Field(
+        default=None,
+        title="Threads information",
+        description="Threads information",
+        examples=[Social.mock_me()],
+    )
+
+
 class ItemSchema(BaseSchema):
     """Base schema for a top-level item, such as an article."""
 

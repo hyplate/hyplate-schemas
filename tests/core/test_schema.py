@@ -43,7 +43,7 @@ def test_requires_its_fields(podcast_schema: type[ItemSchema]):
 
 def test_item_type(episode: ItemSchema):
     assert episode.item_type == ItemType.PODCAST
-    assert episode.to_dict()["item_type"] == "pod"
+    assert episode.to_dict()["item_type"] == "podcast"
 
 
 def test_has_no_collection(episode: ItemSchema):
@@ -82,7 +82,7 @@ def test_to_dict(episode: ItemSchema):
         "meta_title": "Episode 1",
         "meta_published": 1714732800.0,
         "meta_language": "en",
-        "item_type": "pod",
+        "item_type": "podcast",
         "meta_id": episode.meta_id,
     }
     assert list(data) == [

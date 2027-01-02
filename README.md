@@ -356,7 +356,9 @@ config = CDNConfig()
 
 config.endpoint  # 'https://hyplate.lon1.digitaloceanspaces.com'
 config.files_store  # 'https://hyplate.lon1.digitaloceanspaces.com/hyplate/files'
-config.get_store("aud")  # 'https://hyplate.lon1.digitaloceanspaces.com/hyplate/files/aud'
+config.get_store(
+    "aud"
+)  # 'https://hyplate.lon1.digitaloceanspaces.com/hyplate/files/aud'
 ```
 
 ### Helpers

@@ -1,5 +1,5 @@
 import re
-from enum import Enum
+from enum import StrEnum
 
 TAGS: dict = {
     "article": "art",
@@ -19,7 +19,7 @@ TAGS: dict = {
 }
 
 
-class BaseEnum(Enum):
+class BaseEnum(StrEnum):
     """Enum with helpers for listing members and building id tags."""
 
     @classmethod
@@ -36,28 +36,103 @@ class BaseEnum(Enum):
         return tag or TAGS.get(self.value, self.value[0:3].lower())
 
 
+class OutletType(BaseEnum):
+    """What kind of organisation a news outlet is, by where it started."""
+
+    BROADCASTER = "broadcaster"
+    PRINT = "print"
+    DIGITAL_NATIVE = "digital_native"
+    WIRE_AGENCY = "wire_agency"
+    CREATOR_LED = "creator_led"
+    AGGREGATOR = "aggregator"
+    GOVERNMENT = "government"  # Governments, parliaments and intergovernmental bodies
+    POLITICAL_PARTY = "political_party"  # A party's own website
+
+
+class OutletStanding(BaseEnum):
+    """Who stands behind an outlet. Not a judgement of accuracy, quality or politics."""
+
+    MAINSTREAM = (
+        "mainstream"  # Established or large media organisation: CNN, BBC, The Guardian
+    )
+    INDEPENDENT = "independent"  # A team or newsroom outside established media: Novara Media, The Daily Wire
+    CREATOR = (
+        "creator"  # Built around one or a few named people: Gary's Economics, Joe Rogan
+    )
+    OFFICIAL = (
+        "official"  # Speaks for a government, parliament or party, not a newsroom
+    )
+
+
+# ---------- About one piece of content ----------
+
+
+class ContentFormat(BaseEnum):
+    """How a piece of content reaches people."""
+
+    ARTICLE = "article"  # Written text on a page
+    BROADCAST_TV = "broadcast_tv"  # Free-to-air TV: BBC One, ABC, NBC, CBS
+    CABLE_TV = "cable_tv"  # Channels sold mainly through cable or satellite: CNN, Fox News, MS NOW
+    RADIO = "radio"  # Aired on a radio station
+    VIDEO = "video"  # Online video: YouTube, social media, an outlet's own site
+    PODCAST = "podcast"  # Audio on demand, usually through a podcast feed
+
+
+class SegmentType(BaseEnum):
+    """What is happening in one part of a programme, episode or article."""
+
+    NEWS_REPORT = "news_report"  # Facts reported by a presenter, reporter or writer
+    MONOLOGUE = "monologue"  # One host giving their own views to the audience
+    INTERVIEW = "interview"  # A host questioning one or more guests
+    CORRESPONDENT = "correspondent"  # A presenter talking to the outlet's own reporter (a "two-way")
+    PANEL = "panel"  # Several people discussing a topic
+    DEBATE = "debate"  # Opposing sides arguing, with a moderator
+    DOCUMENTARY = "documentary"  # Longer, produced storytelling or investigation
+    CALL_IN = "call_in"  # Audience members taking part: phone-ins, live questions
+    SPEECH = "speech"  # A speech, statement or press conference shown at length
+    PRESS_RELEASE = (
+        "press_release"  # An announcement written by the organisation it is about
+    )
+    CLIP = "clip"  # Footage or audio taken from somewhere else
+    ADVERTISEMENT = (
+        "advertisement"  # Adverts and sponsor messages, including those the host reads
+    )
+    OTHER = "other"
+
+
+class RegulationStatus(BaseEnum):
+    """Who, if anyone, enforces content standards on this copy of the content."""
+
+    STATUTORY = "statutory"  # A regulator set up in law, e.g. Ofcom for UK radio and TV
+    SELF_REGULATED = (
+        "self_regulated"  # An outside industry body the outlet belongs to, e.g. IPSO
+    )
+    UNREGULATED = "unregulated"  # No outside body. It may still follow its own code, e.g. The Guardian
+    UNKNOWN = "unknown"  # Not checked yet
+
+
 class ItemType(BaseEnum):
     """Kinds of item the package models."""
 
-    ARTICLE = TAGS.get("article")
-    PODCAST = TAGS.get("podcast")
-    FILE = TAGS.get("file")
-    SOURCE = TAGS.get("source")
-    TRANSCRIPT = TAGS.get("transcript")
-    SUMMARY = TAGS.get("summary")
-    ENTITY = TAGS.get("entity")
-    JOB = TAGS.get("job")
-    CATEGORY = TAGS.get("category")
+    ARTICLE = "article"
+    PODCAST = "podcast"
+    FILE = "file"
+    SOURCE = "source"
+    TRANSCRIPT = "transcript"
+    SUMMARY = "summary"
+    ENTITY = "entity"
+    JOB = "job"
+    CATEGORY = "category"
 
 
 class FileType(BaseEnum):
     """Kinds of file an item can hold."""
 
-    AUDIO = TAGS.get("audio")
-    VIDEO = TAGS.get("video")
-    IMAGE = TAGS.get("image")
-    DOCUMENT = TAGS.get("document")
-    TEXT = TAGS.get("text")
+    AUDIO = "audio"
+    VIDEO = "video"
+    IMAGE = "image"
+    DOCUMENT = "document"
+    TEXT = "text"
 
 
 class AudioExtension(BaseEnum):
@@ -98,7 +173,6 @@ class ImageExtension(BaseEnum):
     SVG = "svg"
     ICO = "ico"
 
-
 class DocumentExtension(BaseEnum):
     """Supported document file extensions."""
 
@@ -120,7 +194,6 @@ class SupportedLanguage(BaseEnum):
     SPANISH = "es"
     ITALIAN = "it"
 
-
 class SupportedCountry(BaseEnum):
     """Supported countries and regions, as two-letter codes."""
 
@@ -128,11 +201,17 @@ class SupportedCountry(BaseEnum):
     UNITED_STATES = "us"
     UNITED_KINGDOM = "gb"
     EUROPE = "eu"
+    GERMANY = "de"
+    FRANCE = "fr"
+    SPAIN = "es"
     ITALY = "it"
     CANADA = "ca"
     CHINA = "cn"
     JAPAN = "jp"
     QATAR = "qa"
+    NIGERIA = "ng"
+    KENYA = "ke"
+    SOUTH_AFRICA = "za"
 
 
 class CDNType(BaseEnum):

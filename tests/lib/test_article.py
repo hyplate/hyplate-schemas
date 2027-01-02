@@ -81,6 +81,23 @@ def metrics_data() -> dict[str, Any]:
         "met_fluency": 0.5,
         "met_sentiment_polarity_bias": 0.5,
         "met_lexical_diversity": 0.5,
+        "met_burstiness": 0.5,
+        "met_perplexity": 0.5,
+        "met_log_rank": 0.5,
+        "met_kl_divergence": 0.5,
+        "met_rouge_score": 0.5,
+        "met_rank_buckets": 0.5,
+        "met_entropy": 0.5,
+        "met_lexical_density": 0.5,
+        "met_uniform_information_density": 0.5,
+        "met_diversity_entropy": 0.5,
+        "met_suprisal_entropy": 0.5,
+        "met_local_entropy_peaks": 0.5,
+        "met_late_stage_stability": 0.5,
+        "met_early_stage_stability": 0.5,
+        "met_regeneration_overlap": 0.5,
+        "met_rewrite_distance": 0.5,
+        "met_grammar_correction_score": 0.5,
     }
 
 
@@ -392,7 +409,7 @@ class TestToDynamo:
         assert item["content"]["cont_content"] == article.content.cont_content
         assert item["outer_html"] == "<html><p>Hello</p></html>"
         assert item["audios"][0]["file_url"] == "https://example.com/a.mp3"
-        assert item["videos"][0]["file_type"] == "vid"
+        assert item["videos"][0]["file_type"] == "video"
         assert item["images"] is None
         assert item["documents"] is None
 
@@ -518,7 +535,7 @@ class TestContent:
             ],
         )
         assert isinstance(content.cont_images[0], ImageFile)
-        assert content.to_dict()["cont_images"][0]["file_type"] == "img"
+        assert content.to_dict()["cont_images"][0]["file_type"] == "image"
         assert content.to_dict()["cont_documents"][0]["file_ext"] == "pdf"
 
     def test_rejects_a_file_of_the_wrong_type(self, content_data: dict[str, Any]):
